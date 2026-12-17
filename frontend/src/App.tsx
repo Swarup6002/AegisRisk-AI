@@ -3,6 +3,7 @@ import {
   XAxis, YAxis, Tooltip, ResponsiveContainer,
   BarChart, Bar, Cell, CartesianGrid, LineChart, Line, Legend
 } from 'recharts';
+import SplashScreen from './SplashScreen';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
@@ -97,6 +98,7 @@ const OrangeParticles = () => {
 };
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
   const [activeTab, setActiveTab] = useState<'desk' | 'governance' | 'stress'>('desk');
   const [activeCurrency, setActiveCurrency] = useState('USD');
   const [personas, setPersonas] = useState<any[]>([]);
@@ -275,6 +277,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen lg:h-screen bg-[#050505] text-[#ededed] font-sans selection:bg-orange-500/30 overflow-x-hidden lg:overflow-hidden flex flex-col relative">
+
+      {/* Initial Branded Splash Screen (Desktop & Mobile) */}
+      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
 
       <OrangeParticles />
 
