@@ -71,17 +71,25 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
 
       {/* Center Brand Content */}
       <div className="relative z-10 flex flex-col items-center text-center max-w-md w-full animate-[fadeInUp_0.5s_ease-out]">
-        {/* Animated Emblem */}
+        {/* Custom Logo Emblem */}
         <div className="relative mb-6">
-          <div className="absolute inset-0 rounded-2xl bg-orange-500/40 blur-xl animate-ping" style={{ animationDuration: '2.2s' }} />
-          <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center shadow-[0_0_50px_rgba(249,115,22,0.55)]">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-white rounded-full shadow-inner" />
-          </div>
+          <div
+            className="absolute inset-0 rounded-3xl bg-orange-500/35 blur-2xl animate-ping"
+            style={{ animationDuration: '2.4s' }}
+          />
+          <img
+            src="/logo.png"
+            alt="CredRisk AI Logo"
+            className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-contain shadow-[0_0_50px_rgba(249,115,22,0.5)]"
+          />
         </div>
 
         {/* App Name */}
         <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-2">
-          CredRisk <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-300">AI</span>
+          CredRisk{' '}
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-300">
+            AI
+          </span>
         </h1>
 
         {/* App Purpose / Tagline */}
