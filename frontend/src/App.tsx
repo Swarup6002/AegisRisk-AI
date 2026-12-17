@@ -1,65 +1,125 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  Cell, ComposedChart, Line, Legend
+  XAxis, YAxis, Tooltip, ResponsiveContainer,
+  BarChart, Bar, Cell, CartesianGrid, LineChart, Line, Legend
 } from 'recharts';
 
-const API_BASE = 'http://127.0.0.1:8000';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
-interface LoanForm {
-  person_age: number;
-  person_income: number;
-  person_home_ownership: string;
-  person_emp_length: number;
-  loan_intent: string;
-  loan_grade: string;
-  loan_amnt: number;
-  loan_int_rate: number;
-  loan_percent_income: number;
-  cb_person_default_on_file: string;
-  cb_person_cred_hist_length: number;
-  tenure_months: number;
-}
-
-// Added actual Exchange Rates relative to 1 USD
 const CURRENCIES = [
-  { code: 'USD', label: 'USD ($) - US Dollar', rate: 1.0 },
-  { code: 'AED', label: 'AED (د.إ) - UAE Dirham', rate: 3.67 },
-  { code: 'SAR', label: 'SAR (ر.س) - Saudi Riyal', rate: 3.75 },
-  { code: 'QAR', label: 'QAR (ر.ق) - Qatari Riyal', rate: 3.64 },
-  { code: 'KWD', label: 'KWD (د.ك) - Kuwaiti Dinar', rate: 0.31 },
-  { code: 'OMR', label: 'OMR (ر.ع.) - Omani Rial', rate: 0.38 },
-  { code: 'BHD', label: 'BHD (.د.ب) - Bahraini Dinar', rate: 0.38 },
-  { code: 'INR', label: 'INR (₹) - Indian Rupee', rate: 84.0 },
-  { code: 'PKR', label: 'PKR (Rs) - Pakistani Rupee', rate: 278.0 },
-  { code: 'BDT', label: 'BDT (৳) - Bangladeshi Taka', rate: 110.0 },
-  { code: 'LKR', label: 'LKR (Rs) - Sri Lankan Rupee', rate: 300.0 },
-  { code: 'NPR', label: 'NPR (Rs) - Nepalese Rupee', rate: 133.0 },
+  { code: 'USD', symbol: '$', rate: 1.0 },
+  { code: 'INR', symbol: '₹', rate: 84.0 },
+  { code: 'EUR', symbol: '€', rate: 0.92 },
+  { code: 'GBP', symbol: '£', rate: 0.79 },
+  { code: 'AED', symbol: 'د.إ', rate: 3.67 },
+  { code: 'CAD', symbol: 'C$', rate: 1.35 },
+  { code: 'AUD', symbol: 'A$', rate: 1.52 },
+  { code: 'SGD', symbol: 'S$', rate: 1.35 },
+  { code: 'JPY', symbol: '¥', rate: 150.5 },
 ];
 
+const mapCibilToGrade = (score: number) => {
+  if (score >= 780) return 'A';
+  if (score >= 720) return 'B';
+  if (score >= 680) return 'C';
+  if (score >= 620) return 'D';
+  if (score >= 550) return 'E';
+  if (score >= 450) return 'F';
+  return 'G';
+};
+
+// Canvas-based Antigravity Orange Particles (Increased Intensity)
+const OrangeParticles = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+
+    const particles: any[] = [];
+    const particleCount = 250; 
+
+    for (let i = 0; i < particleCount; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.5 + 0.5,
+        dx: (Math.random() - 0.5) * 0.5,
+        dy: Math.random() * -1 - 0.3, 
+        opacity: Math.random() * 0.7 + 0.1
+      });
+    }
+
+    let animationFrameId: number;
+
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(249, 115, 22, ${p.opacity})`;
+        ctx.fill();
+
+        p.x += p.dx;
+        p.y += p.dy;
+
+        if (p.y < -10) p.y = height + 10;
+        if (p.x < -10) p.x = width + 10;
+        if (p.x > width + 10) p.x = -10;
+      });
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    const handleResize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-0" />;
+};
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'underwrite' | 'governance' | 'stress'>('underwrite');
-  const [activeCurrency, setActiveCurrency] = useState<string>('USD');
+  const [activeTab, setActiveTab] = useState<'desk' | 'governance' | 'stress'>('desk');
+  const [activeCurrency, setActiveCurrency] = useState('USD');
   const [personas, setPersonas] = useState<any[]>([]);
-  const [activePersonaId, setActivePersonaId] = useState<string>('prime');
-  const [loading, setLoading] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [activePersonaId, setActivePersonaId] = useState('prime');
+  const [loading, setLoading] = useState(false);
+  const [animateKey, setAnimateKey] = useState(0);
 
-  const [form, setForm] = useState<LoanForm>({
-    person_age: 34,
-    person_income: 115000,
+  const [form, setForm] = useState({
+    person_age: 34, 
+    person_income: 115000, 
     person_home_ownership: 'MORTGAGE',
-    person_emp_length: 9,
-    loan_intent: 'HOMEIMPROVEMENT',
-    loan_grade: 'A',
-    loan_amnt: 12000,
-    loan_int_rate: 7.9,
-    loan_percent_income: 0.10,
-    cb_person_default_on_file: 'N',
-    cb_person_cred_hist_length: 11,
-    tenure_months: 36,
+    person_emp_length: 9, 
+    loan_intent: 'HOMEIMPROVEMENT', 
+    cibil_score: 750, 
+    employment_type: 'SALARIED', 
+    employer_name: 'Microsoft', 
+    loan_amnt: 12000, 
+    loan_int_rate: 7.9, // This is the ROI
+    tenure_months: 36,  // Added Tenure
+    cb_person_default_on_file: 'N', 
+    cb_person_cred_hist_length: 11, 
   });
-
+  
   const [prediction, setPrediction] = useState<any>(null);
   const [governance, setGovernance] = useState<any>(null);
   const [rateShock, setRateShock] = useState<number>(2.5);
@@ -67,534 +127,534 @@ export default function App() {
   const [stressResults, setStressResults] = useState<any[]>([]);
 
   const currentRate = CURRENCIES.find(c => c.code === activeCurrency)?.rate || 1.0;
+  const currentSymbol = CURRENCIES.find(c => c.code === activeCurrency)?.symbol || '$';
 
-  // Format the true local value
-  const formatLocalCurrency = (val: number, maxFraction: number = 0) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: activeCurrency,
-      maximumFractionDigits: maxFraction,
-    }).format(val);
-  };
-
-  // Convert USD memo text into true mathematically converted local values
-  const formatMemo = (memo: string) => {
-    return memo.replace(/\$([0-9,.]+)/g, (match, p1) => {
-      const usdVal = Number(p1.replace(/,/g, ''));
-      return formatLocalCurrency(usdVal * currentRate, 2);
-    });
-  };
+  const formatCurrency = (val: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: activeCurrency, maximumFractionDigits: 0 }).format(val);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/personas`)
-      .then((res) => res.json())
-      .then((data) => {
-        setPersonas(data);
-        if (data.length > 0) {
-          handleSelectPersona(data[0], 1.0);
-        }
-      })
-      .catch(() => {
-        runPrediction(form, 1.0);
-      });
+    fetch(`${API_BASE}/api/personas`).then(res => res.json()).then(data => {
+      setPersonas(data);
+      if (data.length > 0) handleSelectPersona(data[0], 1.0);
+    }).catch(() => runPrediction(form, 1.0));
 
-    fetch(`${API_BASE}/api/leaderboard`)
-      .then((res) => res.json())
-      .then((data) => setGovernance(data))
-      .catch((err) => console.error('Governance load error:', err));
+    fetch(`${API_BASE}/api/leaderboard`).then(res => res.json()).then(setGovernance).catch(console.error);
   }, []);
 
-  const runPrediction = async (payload: LoanForm, rateOverride?: number) => {
+  useEffect(() => { setAnimateKey(prev => prev + 1); }, [activeTab]);
+
+  const runPrediction = async (payload: any, rateOverride?: number) => {
     setLoading(true);
-    setErrorMsg(null);
     try {
       const rate = rateOverride || currentRate;
-      
-      // Convert inputs BACK to USD before sending to the AI model
       const usdIncome = payload.person_income / rate;
       const usdLoan = payload.loan_amnt / rate;
+      const backendGrade = mapCibilToGrade(payload.cibil_score);
 
-      const updatedPayload = {
+      const backendPayload = {
         ...payload,
+        loan_grade: backendGrade,
         person_income: usdIncome,
         loan_amnt: usdLoan,
-        loan_percent_income: Number((usdLoan / Math.max(usdIncome, 1000)).toFixed(4)),
+        loan_percent_income: Number((usdLoan / Math.max(usdIncome, 1000)).toFixed(4))
       };
       
+      delete backendPayload.cibil_score;
+      delete backendPayload.employment_type;
+      delete backendPayload.employer_name;
+
       const res = await fetch(`${API_BASE}/api/predict-risk`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedPayload),
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(backendPayload),
       });
-      if (!res.ok) throw new Error(`API returned ${res.status}`);
-      const data = await res.json();
-      setPrediction(data);
-    } catch (e: any) {
-      setErrorMsg('Cannot reach FastAPI backend at http://127.0.0.1:8000. Make sure uvicorn is running!');
+      if (res.ok) setPrediction(await res.json());
     } finally {
       setLoading(false);
     }
   };
 
-  // Physically convert values when changing currency in the dropdown
+  const runStressSimulation = async () => {
+    if (!personas.length) return;
+    setLoading(true);
+    const rows = [];
+    for (const p of personas) {
+      const baseRes = await fetch(`${API_BASE}/api/predict-risk`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p.data) }).then(r => r.json());
+      const stressRes = await fetch(`${API_BASE}/api/predict-risk`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...p.data, person_income: Math.round(p.data.person_income * (1 - incomeShock / 100)), loan_int_rate: Number((p.data.loan_int_rate + rateShock).toFixed(2)) })
+      }).then(r => r.json());
+
+      rows.push({
+        name: p.name,
+        basePD: Number((baseRes.probability_of_default * 100).toFixed(2)),
+        stressedPD: Number((stressRes.probability_of_default * 100).toFixed(2)),
+        baseEL: baseRes.expected_loss, stressedEL: stressRes.expected_loss,
+        baseDecision: baseRes.decision, stressedDecision: stressRes.decision,
+      });
+    }
+    setStressResults(rows);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (activeTab === 'stress' && personas.length > 0) {
+      const delayDebounceFn = setTimeout(() => { runStressSimulation(); }, 500);
+      return () => clearTimeout(delayDebounceFn);
+    }
+  }, [activeTab, rateShock, incomeShock, personas]);
+
+  const handleSelectPersona = (p: any, forcedRate?: number) => {
+    setActivePersonaId(p.id);
+    const rate = forcedRate || currentRate;
+    let dummyCibil = 750;
+    if(p.data.loan_grade === 'A') dummyCibil = 790;
+    if(p.data.loan_grade === 'B') dummyCibil = 730;
+    if(p.data.loan_grade === 'C') dummyCibil = 690;
+    if(p.data.loan_grade === 'D') dummyCibil = 650;
+
+    const localForm = { 
+      ...form, 
+      ...p.data, 
+      cibil_score: dummyCibil,
+      person_income: Math.round(p.data.person_income * rate), 
+      loan_amnt: Math.round(p.data.loan_amnt * rate) 
+    };
+    setForm(localForm);
+    runPrediction(localForm, rate);
+  };
+
+  const handleFieldChange = (field: string, value: any) => {
+    const next = { ...form, [field]: value };
+    setForm(next);
+    runPrediction(next);
+  };
+
   const handleCurrencyChange = (newCode: string) => {
     const oldRate = currentRate;
     const newRate = CURRENCIES.find(c => c.code === newCode)?.rate || 1.0;
     const conversion = newRate / oldRate;
 
     setActiveCurrency(newCode);
-
     const updatedForm = {
       ...form,
       person_income: Math.round(form.person_income * conversion),
       loan_amnt: Math.round(form.loan_amnt * conversion)
     };
-    
     setForm(updatedForm);
     runPrediction(updatedForm, newRate);
   };
 
-  const handleSelectPersona = (p: any, forcedRate?: number) => {
-    setActivePersonaId(p.id);
-    const rate = forcedRate || currentRate;
-    
-    // Scale persona's default USD values to the selected local currency
-    const localForm = {
-      ...p.data,
-      person_income: Math.round(p.data.person_income * rate),
-      loan_amnt: Math.round(p.data.loan_amnt * rate)
-    };
-    setForm(localForm);
-    runPrediction(localForm, rate);
+  const getDecisionBadge = (decision: string) => {
+    if (decision === 'AUTO_APPROVE') return <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-md text-[11px] uppercase font-bold tracking-widest shadow-[0_0_15px_rgba(16,185,129,0.3)]">Auto Approve</span>;
+    if (decision === 'MANUAL_REVIEW') return <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-3 py-1 rounded-md text-[11px] uppercase font-bold tracking-widest shadow-[0_0_15px_rgba(245,158,11,0.3)]">Manual Review</span>;
+    return <span className="bg-rose-500/20 text-rose-400 border border-rose-500/30 px-3 py-1 rounded-md text-[11px] uppercase font-bold tracking-widest shadow-[0_0_15px_rgba(225,29,72,0.3)]">Auto Reject</span>;
   };
 
-  const handleFieldChange = (field: keyof LoanForm, value: string | number) => {
-    const next = { ...form, [field]: value };
-    setForm(next);
-    runPrediction(next);
-  };
+  const InteractiveInput = ({ label, value, onChange, type = "number", suffix, extraInfo, step }: any) => (
+    <div className="group relative bg-[#111] border border-[#333] hover:border-orange-500/50 rounded-xl transition-all duration-300 overflow-hidden focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500/50 focus-within:shadow-[0_0_20px_rgba(249,115,22,0.15)] hover:-translate-y-0.5 z-10">
+      <div className="absolute top-2 left-3 text-[10px] font-bold text-[#999] uppercase tracking-widest group-hover:text-orange-400 transition-colors flex items-center justify-between w-[90%]">
+        {label}
+        {extraInfo && <span className="text-emerald-400">{extraInfo}</span>}
+      </div>
+      <div className="flex items-center h-14 pt-4 px-3">
+        <input type={type} step={step} value={value} onChange={onChange} className="w-full bg-transparent border-none text-white text-[15px] font-semibold focus:ring-0 outline-none no-spin-button" />
+        {suffix && <span className="text-[#888] text-xs font-bold ml-2">{suffix}</span>}
+      </div>
+    </div>
+  );
 
-  const runStressSimulation = async () => {
-    if (!personas.length) return;
-    const rows = [];
-    for (const p of personas) {
-      const baseRes = await fetch(`${API_BASE}/api/predict-risk`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(p.data), // Personas data is natively USD
-      }).then((r) => r.json());
-
-      const stressedPayload = {
-        ...p.data,
-        person_income: Math.round(p.data.person_income * (1 - incomeShock / 100)),
-        loan_int_rate: Number((p.data.loan_int_rate + rateShock).toFixed(2)),
-      };
-      const stressRes = await fetch(`${API_BASE}/api/predict-risk`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(stressedPayload),
-      }).then((r) => r.json());
-
-      rows.push({
-        name: p.name,
-        basePD: Number((baseRes.probability_of_default * 100).toFixed(2)),
-        stressedPD: Number((stressRes.probability_of_default * 100).toFixed(2)),
-        baseEL: baseRes.expected_loss, // Stored in USD
-        stressedEL: stressRes.expected_loss,
-        baseDecision: baseRes.decision,
-        stressedDecision: stressRes.decision,
-        baseScore: baseRes.credit_score,
-        stressedScore: stressRes.credit_score,
-      });
-    }
-    setStressResults(rows);
-  };
-
-  useEffect(() => {
-    if (activeTab === 'stress' && personas.length > 0) {
-      runStressSimulation();
-    }
-  }, [activeTab, rateShock, incomeShock, personas]);
-
-  const consensusData = prediction?.model_consensus
-    ? [
-        { model: 'Champion Stacked', pd: Number((prediction.model_consensus.Champion_Stacked_Ensemble_PD * 100).toFixed(2)) },
-        { model: 'CatBoost Ordered', pd: Number((prediction.model_consensus.CatBoost_Ordered_PD * 100).toFixed(2)) },
-        { model: 'LightGBM Monotonic', pd: Number((prediction.model_consensus.LightGBM_Monotonic_PD * 100).toFixed(2)) },
-        { model: 'XGBoost Hist', pd: Number((prediction.model_consensus.XGBoost_Hist_PD * 100).toFixed(2)) },
-        { model: 'Logistic Scorecard', pd: Number((prediction.model_consensus.Logistic_Scorecard_PD * 100).toFixed(2)) },
-      ]
-    : [];
-
-  const leaderboardArray = governance?.leaderboard
-    ? Object.entries(governance.leaderboard).map(([name, m]: [string, any]) => ({
-        name: name.replace(/_/g, ' '),
-        ROC_AUC: m.ROC_AUC,
-        Gini: m.Gini_Coefficient,
-        KS: m.KS_Statistic,
-        Brier: m.Brier_Score,
-        F1: m.F1_Score,
-      }))
-    : [];
-
-  const decisionBadgeColor = (dec?: string) => {
-    if (dec === 'AUTO_APPROVE') return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50';
-    if (dec === 'MANUAL_REVIEW') return 'bg-amber-500/20 text-amber-300 border-amber-500/50';
-    return 'bg-rose-500/20 text-rose-300 border-rose-500/50';
-  };
+  const InteractiveSelect = ({ label, value, options, onChange }: any) => (
+    <div className="group relative bg-[#111] border border-[#333] hover:border-orange-500/50 rounded-xl transition-all duration-300 overflow-hidden focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500/50 focus-within:shadow-[0_0_20px_rgba(249,115,22,0.15)] hover:-translate-y-0.5 z-10">
+      <div className="absolute top-2 left-3 text-[10px] font-bold text-[#999] uppercase tracking-widest group-hover:text-orange-400 transition-colors">{label}</div>
+      <select value={value} onChange={onChange} className="w-full h-14 pt-4 px-3 bg-transparent border-none text-white text-[15px] font-semibold appearance-none outline-none cursor-pointer">
+        {options.map((opt: any) => <option key={opt.value} value={opt.value} className="bg-[#111]">{opt.label}</option>)}
+      </select>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col">
-      <header className="border-b border-slate-800 bg-[#0d1322]/90 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-lg shadow-indigo-500/20">
-              AR
-            </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-                AegisRisk AI
-                <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hidden md:block">
-                  Basel III • Monotonic Stacking Ensemble
-                </span>
-              </h1>
-              <p className="text-xs text-slate-400">
-                Institutional Credit Risk Underwriting & Global Decision Engine
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-[#050505] text-[#ededed] font-sans selection:bg-orange-500/30 overflow-hidden flex flex-col relative">
+      
+      <OrangeParticles />
 
-          <div className="flex items-center gap-3">
-            <select
-              value={activeCurrency}
-              onChange={(e) => handleCurrencyChange(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+      <nav className="h-16 border-b border-[#222] bg-black/60 backdrop-blur-xl sticky top-0 z-50 flex items-center justify-between px-8">
+        <div className="flex items-center gap-3 group cursor-pointer">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center shadow-[0_0_20px_rgba(249,115,22,0.4)] group-hover:shadow-[0_0_30px_rgba(249,115,22,0.8)] transition-all duration-500">
+            <div className="w-3.5 h-3.5 bg-white rounded-full group-hover:scale-110 transition-transform duration-500"></div>
+          </div>
+          <span className="font-extrabold tracking-tight text-[16px] text-white">CredRisk AI</span>
+        </div>
+        
+        <div className="flex items-center gap-2 bg-[#0a0a0a] p-1.5 rounded-xl border border-[#333]">
+          {[
+            { id: 'desk', label: 'Underwriting' },
+            { id: 'governance', label: 'Governance' },
+            { id: 'stress', label: 'Stress Test' }
+          ].map(t => (
+            <button 
+              key={t.id} onClick={() => setActiveTab(t.id as any)}
+              className={`px-6 py-2 rounded-lg text-sm font-bold tracking-wide transition-all duration-300 relative ${activeTab === t.id ? 'text-white' : 'text-[#888] hover:text-white'}`}
             >
-              {CURRENCIES.map(c => (
-                <option key={c.code} value={c.code}>{c.label}</option>
-              ))}
-            </select>
-
-            <div className="flex items-center gap-1 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 hidden lg:flex">
-              <button onClick={() => setActiveTab('underwrite')} className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'underwrite' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}>1. Live Underwriting</button>
-              <button onClick={() => setActiveTab('governance')} className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'governance' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}>2. Model Governance</button>
-              <button onClick={() => setActiveTab('stress')} className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'stress' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}>3. Macro Stress Test</button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {errorMsg && (
-        <div className="max-w-7xl mx-auto px-6 mt-4">
-          <div className="bg-rose-950/70 border border-rose-500/50 text-rose-200 px-4 py-3 rounded-xl text-sm">
-            ⚠️ {errorMsg}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'underwrite' && (
-        <main className="max-w-7xl mx-auto px-6 py-6 flex-1 w-full space-y-6">
-          <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-              Quick-Load Applicant Personas
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {personas.map((p) => (
-                <button key={p.id} onClick={() => handleSelectPersona(p)} className={`text-left p-3.5 rounded-xl border transition ${activePersonaId === p.id ? 'bg-indigo-950/60 border-indigo-500 shadow-lg shadow-indigo-500/10' : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'}`}>
-                  <div className="font-semibold text-sm text-white">{p.name}</div>
-                  <div className="text-xs text-indigo-300 mt-1">{p.badge}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 space-y-6">
-              <div className="bg-[#111827] border border-indigo-500/30 rounded-2xl p-5 shadow-lg">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-indigo-300 mb-1">What-If Loan Restructuring Simulator</h2>
-                <div className="space-y-4 mt-4">
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-slate-300">Requested Loan Principal</span>
-                      <span className="font-bold text-indigo-300">{formatLocalCurrency(form.loan_amnt)}</span>
-                    </div>
-                    <input type="range" min={Math.round(1000 * currentRate)} max={Math.round(500000 * currentRate)} step={Math.round(1000 * currentRate)} value={form.loan_amnt} onChange={(e) => handleFieldChange('loan_amnt', Number(e.target.value))} className="w-full accent-indigo-500" />
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-slate-300">Proposed Interest Rate APR (%)</span>
-                      <span className="font-bold text-indigo-300">{form.loan_int_rate}%</span>
-                    </div>
-                    <input type="range" min={5.0} max={35.0} step={0.25} value={form.loan_int_rate} onChange={(e) => handleFieldChange('loan_int_rate', Number(e.target.value))} className="w-full accent-indigo-500" />
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-slate-300">Repayment Tenure (Months)</span>
-                      <span className="font-bold text-indigo-300">{form.tenure_months} mos</span>
-                    </div>
-                    <input type="range" min={12} max={120} step={6} value={form.tenure_months} onChange={(e) => handleFieldChange('tenure_months', Number(e.target.value))} className="w-full accent-indigo-500" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 mb-4">Applicant Financial & Bureau Inputs</h2>
-                <div className="grid grid-cols-2 gap-3.5 text-xs">
-                  <div>
-                    <label className="text-slate-400 block mb-1">Annual Income</label>
-                    <input type="number" value={form.person_income} onChange={(e) => handleFieldChange('person_income', Number(e.target.value))} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                  </div>
-                  <div>
-                    <label className="text-slate-400 block mb-1">Applicant Age</label>
-                    <input type="number" value={form.person_age} onChange={(e) => handleFieldChange('person_age', Number(e.target.value))} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                  </div>
-                  <div>
-                    <label className="text-slate-400 block mb-1">Home Ownership</label>
-                    <select value={form.person_home_ownership} onChange={(e) => handleFieldChange('person_home_ownership', e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
-                      <option value="MORTGAGE">MORTGAGE</option>
-                      <option value="OWN">OWN</option>
-                      <option value="RENT">RENT</option>
-                      <option value="OTHER">OTHER</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-slate-400 block mb-1">Employment Length (Yrs)</label>
-                    <input type="number" step="0.5" value={form.person_emp_length} onChange={(e) => handleFieldChange('person_emp_length', Number(e.target.value))} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                  </div>
-                  <div>
-                    <label className="text-slate-400 block mb-1">Loan Purpose</label>
-                    <select value={form.loan_intent} onChange={(e) => handleFieldChange('loan_intent', e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
-                      <option value="DEBTCONSOLIDATION">DEBTCONSOLIDATION</option>
-                      <option value="PERSONAL">PERSONAL</option>
-                      <option value="HOMEIMPROVEMENT">HOMEIMPROVEMENT</option>
-                      <option value="MEDICAL">MEDICAL</option>
-                      <option value="EDUCATION">EDUCATION</option>
-                      <option value="VENTURE">VENTURE</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-slate-400 block mb-1">Bureau Credit Grade</label>
-                    <select value={form.loan_grade} onChange={(e) => handleFieldChange('loan_grade', e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
-                      {['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((g) => <option key={g} value={g}>Grade {g}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-slate-400 block mb-1">Prior Bureau Default?</label>
-                    <select value={form.cb_person_default_on_file} onChange={(e) => handleFieldChange('cb_person_default_on_file', e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
-                      <option value="N">No (Clean Record)</option>
-                      <option value="Y">Yes (Prior Default)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-slate-400 block mb-1">Credit History (Yrs)</label>
-                    <input type="number" value={form.cb_person_cred_hist_length} onChange={(e) => handleFieldChange('cb_person_cred_hist_length', Number(e.target.value))} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 space-y-6">
-              {prediction && (
-                <>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-                      <div className="text-xs text-slate-400">PDO Credit Risk Score</div>
-                      <div className="text-3xl font-extrabold text-white mt-1">{prediction.credit_score}<span className="text-xs font-normal text-slate-400"> / 900</span></div>
-                      <div className="text-xs text-indigo-400 mt-1">{prediction.risk_tier}</div>
-                    </div>
-                    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-                      <div className="text-xs text-slate-400">Calibrated Default Prob (PD)</div>
-                      <div className="text-3xl font-extrabold text-cyan-400 mt-1">{(prediction.probability_of_default * 100).toFixed(2)}%</div>
-                      <div className="text-xs text-slate-400 mt-1">LGD: {(prediction.lgd * 100).toFixed(0)}% • EAD: {formatLocalCurrency(prediction.ead * currentRate)}</div>
-                    </div>
-                    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-                      <div className="text-xs text-slate-400">Underwriting Decision</div>
-                      <div className="mt-2"><span className={`inline-block px-3 py-1 rounded-lg text-xs font-bold border ${decisionBadgeColor(prediction.decision)}`}>{prediction.decision}</span></div>
-                      <div className="text-xs text-slate-400 mt-2">Expected Loss: <strong className="text-rose-400">{formatLocalCurrency(prediction.expected_loss * currentRate, 2)}</strong></div>
-                    </div>
-                    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-                      <div className="text-xs text-slate-400">Risk-Based Pricing APR</div>
-                      <div className="text-2xl font-bold text-emerald-400 mt-1">{prediction.recommended_apr}% APR</div>
-                      <div className="text-xs text-slate-400 mt-1">Spread: +{prediction.spread_bps} bps</div>
-                    </div>
-                    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-                      <div className="text-xs text-slate-400">Estimated Monthly EMI</div>
-                      <div className="text-2xl font-bold text-white mt-1">{formatLocalCurrency(prediction.monthly_emi * currentRate, 2)}</div>
-                      <div className="text-xs text-slate-400 mt-1">FOIR: {prediction.foir_pct}% of Monthly Inc</div>
-                    </div>
-                    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-                      <div className="text-xs text-slate-400">Loan-to-Income (LTI)</div>
-                      <div className="text-2xl font-bold text-white mt-1">{prediction.lti_pct}%</div>
-                      <div className="text-xs text-slate-400 mt-1">Grade {prediction.grade} Risk Bucket</div>
-                    </div>
-                  </div>
-
-                  <div className="bg-gradient-to-r from-indigo-950/60 to-slate-900 border border-indigo-500/40 rounded-2xl p-5">
-                    <div className="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Automated Credit Committee Underwriting Memo</div>
-                    <p className="text-sm text-slate-200 leading-relaxed">{formatMemo(prediction.underwriting_memo)}</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Local TreeSHAP Adverse Action Drivers</h3>
-                      <div className="h-64 mt-4">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={prediction.shap_explanations} layout="vertical" margin={{ top: 5, right: 20, left: 40, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                            <XAxis type="number" stroke="#94a3b8" fontSize={11} />
-                            <YAxis dataKey="feature" type="category" stroke="#cbd5e1" fontSize={10} width={110} />
-                            <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: '12px' }} />
-                            <Bar dataKey="shap_impact" radius={[4, 4, 4, 4]}>
-                              {prediction.shap_explanations.map((entry: any, idx: number) => (
-                                <Cell key={idx} fill={entry.shap_impact > 0 ? '#f43f5e' : '#10b981'} />
-                              ))}
-                            </Bar>
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-
-                    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">5-Model Ensemble Consensus (PD %)</h3>
-                      <div className="h-64 mt-4">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={consensusData} layout="vertical" margin={{ top: 5, right: 20, left: 30, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                            <XAxis type="number" stroke="#94a3b8" fontSize={11} unit="%" />
-                            <YAxis dataKey="model" type="category" stroke="#cbd5e1" fontSize={10} width={115} />
-                            <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: '12px' }} />
-                            <Bar dataKey="pd" fill="#6366f1" radius={[0, 6, 6, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  </div>
-                </>
+              {activeTab === t.id && (
+                <div className="absolute inset-0 bg-gradient-to-r from-orange-600 to-amber-500 rounded-lg -z-10 animate-[fadeIn_0.3s_ease-out]"></div>
               )}
-            </div>
-          </div>
-        </main>
-      )}
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-      {activeTab === 'governance' && governance && (
-        <main className="max-w-7xl mx-auto px-6 py-6 flex-1 w-full space-y-6">
-          <div className="bg-[#111827] border border-slate-800 rounded-2xl p-6">
-            <h2 className="text-base font-bold text-white mb-1">Champion vs. Challenger Model Governance Benchmark</h2>
-            <div className="overflow-x-auto mt-4">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 uppercase">
-                    <th className="py-3 px-4">Model Architecture</th>
-                    <th className="py-3 px-4">ROC-AUC</th>
-                    <th className="py-3 px-4">Gini Coefficient</th>
-                    <th className="py-3 px-4">KS-Statistic</th>
-                    <th className="py-3 px-4">Brier Score</th>
-                    <th className="py-3 px-4">F1-Score</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leaderboardArray.map((row) => (
-                    <tr key={row.name} className={`border-b border-slate-800/60 ${row.name.includes('Champion') ? 'bg-indigo-950/40 font-semibold text-white' : 'text-slate-300'}`}>
-                      <td className="py-3 px-4">{row.name}</td>
-                      <td className="py-3 px-4 text-cyan-400">{row.ROC_AUC}</td>
-                      <td className="py-3 px-4 text-indigo-300">{row.Gini}</td>
-                      <td className="py-3 px-4 text-emerald-400">{row.KS}</td>
-                      <td className="py-3 px-4">{row.Brier}</td>
-                      <td className="py-3 px-4">{row.F1}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 bg-orange-500/10 border border-orange-500/40 rounded-lg px-4 py-2 hover:border-orange-500 hover:bg-orange-500/20 transition-all cursor-pointer shadow-[0_0_15px_rgba(249,115,22,0.15)] group relative z-50">
+            <span className="text-[11px] font-bold text-orange-500/80 uppercase tracking-widest group-hover:text-orange-400 transition-colors">Base FX</span>
+            <select value={activeCurrency} onChange={(e) => handleCurrencyChange(e.target.value)} className="bg-transparent text-[13px] font-bold text-orange-400 outline-none cursor-pointer appearance-none group-hover:text-orange-300 transition-colors">
+              {CURRENCIES.map(c => <option key={c.code} value={c.code} className="bg-[#111] text-white">{c.code} ({c.symbol})</option>)}
+            </select>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-              <h3 className="text-sm font-bold text-white mb-1">10-Decile Bad Capture & KS Separation Curve</h3>
-              <div className="h-72 mt-4">
-                <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={governance.decile_table}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="decile" stroke="#94a3b8" fontSize={11} />
-                    <YAxis stroke="#94a3b8" fontSize={11} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: '12px' }} />
-                    <Legend />
-                    <Bar dataKey="cumulative_bad_capture_pct" name="Cum. Bad Capture (%)" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                    <Line type="monotone" dataKey="ks_at_decile" name="KS Spread (%)" stroke="#10b981" strokeWidth={2.5} />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-            <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-              <h3 className="text-sm font-bold text-white mb-1">Global TreeSHAP Feature Importance</h3>
-              <div className="h-72 mt-4">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={governance.global_shap.slice(0, 10)} layout="vertical" margin={{ top: 5, right: 20, left: 45, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis type="number" stroke="#94a3b8" fontSize={11} />
-                    <YAxis dataKey="feature" type="category" stroke="#cbd5e1" fontSize={10} width={120} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: '12px' }} />
-                    <Bar dataKey="importance" fill="#06b6d4" radius={[0, 6, 6, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-        </main>
-      )}
+        </div>
+      </nav>
 
-      {activeTab === 'stress' && (
-        <main className="max-w-7xl mx-auto px-6 py-6 flex-1 w-full space-y-6">
-          <div className="bg-[#111827] border border-slate-800 rounded-2xl p-6">
-            <h2 className="text-base font-bold text-white mb-1">Macroeconomic Scenario & Portfolio Stress Simulator (CCAR / Basel III)</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 mt-4 bg-slate-900/70 p-4 rounded-xl border border-slate-800">
-              <div>
-                <div className="flex justify-between text-xs mb-1.5">
-                  <span className="text-slate-300 font-medium">Interest Rate Shock (+APR %)</span>
-                  <span className="text-rose-400 font-bold">+{rateShock}%</span>
-                </div>
-                <input type="range" min={0} max={6} step={0.5} value={rateShock} onChange={(e) => setRateShock(Number(e.target.value))} className="w-full accent-rose-500 cursor-pointer" />
-              </div>
-              <div>
-                <div className="flex justify-between text-xs mb-1.5">
-                  <span className="text-slate-300 font-medium">Household Income Shock (-%)</span>
-                  <span className="text-rose-400 font-bold">-{incomeShock}%</span>
-                </div>
-                <input type="range" min={0} max={35} step={5} value={incomeShock} onChange={(e) => setIncomeShock(Number(e.target.value))} className="w-full accent-rose-500 cursor-pointer" />
-              </div>
+      <div className="flex flex-1 h-[calc(100vh-4rem)] overflow-hidden">
+        
+        <aside className="w-[420px] border-r border-[#222] bg-[#050505]/80 backdrop-blur-md flex flex-col h-full overflow-y-auto relative z-20 shadow-[10px_0_30px_rgba(0,0,0,0.5)]">
+          <div className="p-6 space-y-8" key={`sidebar-${animateKey}`}>
+            
+            <div className="flex justify-between items-center animate-[slideInRight_0.4s_ease-out]">
+              <h2 className="text-xl font-bold text-white tracking-tight">
+                {activeTab === 'desk' && 'Live Parameters'}
+                {activeTab === 'governance' && 'Model Controls'}
+                {activeTab === 'stress' && 'Macro Simulator'}
+              </h2>
+              {loading && <div className="w-3 h-3 rounded-full bg-orange-400 animate-pulse shadow-[0_0_15px_rgba(249,115,22,0.8)]"></div>}
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 uppercase">
-                    <th className="py-3 px-4">Borrower Segment</th>
-                    <th className="py-3 px-4">Baseline PD</th>
-                    <th className="py-3 px-4">Stressed PD</th>
-                    <th className="py-3 px-4">Baseline Expected Loss</th>
-                    <th className="py-3 px-4">Stressed Expected Loss</th>
-                    <th className="py-3 px-4">Decision Migration</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stressResults.map((r) => (
-                    <tr key={r.name} className="border-b border-slate-800/60 text-slate-200">
-                      <td className="py-3.5 px-4 font-semibold">{r.name}</td>
-                      <td className="py-3.5 px-4 text-emerald-400">{r.basePD}%</td>
-                      <td className="py-3.5 px-4 text-rose-400 font-bold">{r.stressedPD}%</td>
-                      <td className="py-3.5 px-4">{formatLocalCurrency(r.baseEL * currentRate)}</td>
-                      <td className="py-3.5 px-4 text-rose-400 font-bold">{formatLocalCurrency(r.stressedEL * currentRate)}</td>
-                      <td className="py-3.5 px-4">
-                        <span className="text-slate-400">{r.baseDecision}</span>
-                        <span className="mx-2 text-slate-500">→</span>
-                        <span className={`px-2 py-0.5 rounded border font-semibold ${decisionBadgeColor(r.stressedDecision)}`}>{r.stressedDecision}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+
+            {activeTab === 'desk' && (
+              <div className="space-y-6 animate-[slideInRight_0.5s_ease-out]">
+                <div className="space-y-3">
+                  <h3 className="text-[10px] font-bold text-[#888] uppercase tracking-widest">Inject Scenario</h3>
+                  <div className="grid grid-cols-2 gap-2 relative z-10">
+                    {personas.map(p => (
+                      <button 
+                        key={p.id} onClick={() => handleSelectPersona(p)}
+                        className={`px-4 py-3 rounded-lg text-[12px] font-bold transition-all duration-300 flex items-center justify-between group ${activePersonaId === p.id ? 'bg-orange-500/20 border border-orange-500/70 text-orange-400 shadow-[0_0_20px_rgba(249,115,22,0.2)]' : 'bg-[#111] border border-[#333] text-[#aaa] hover:bg-[#1a1a1a] hover:border-[#555]'}`}
+                      >
+                        {p.name}
+                        <svg className={`w-4 h-4 transition-transform ${activePersonaId === p.id ? 'opacity-100 rotate-0 text-orange-400' : 'opacity-0 -rotate-90 group-hover:opacity-50'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-[#444] to-transparent"></div>
+
+                <div className="grid grid-cols-2 gap-3 relative z-10">
+                  <div className="col-span-2"><InteractiveInput label={`Requested Principal (${currentSymbol})`} value={form.loan_amnt} onChange={(e:any) => handleFieldChange('loan_amnt', Number(e.target.value))} /></div>
+                  <InteractiveInput label="Income" value={form.person_income} onChange={(e:any) => handleFieldChange('person_income', Number(e.target.value))} />
+                  <InteractiveInput label="CIBIL Score" value={form.cibil_score} extraInfo={`Grade ${mapCibilToGrade(form.cibil_score)}`} onChange={(e:any) => handleFieldChange('cibil_score', Number(e.target.value))} />
+                  
+                  {/* ADDED ROI & TENURE HERE */}
+                  <InteractiveInput label="ROI Rate" step="0.1" value={form.loan_int_rate} suffix="%" onChange={(e:any) => handleFieldChange('loan_int_rate', Number(e.target.value))} />
+                  <InteractiveInput label="Tenure" value={form.tenure_months} suffix="Mo" onChange={(e:any) => handleFieldChange('tenure_months', Number(e.target.value))} />
+
+                  <div className="col-span-2">
+                    <InteractiveSelect label="Employment Profile" value={form.employment_type} options={[
+                      {value: 'SALARIED', label: 'Salaried Professional'},
+                      {value: 'SEP', label: 'Self-Employed Professional (SEP)'},
+                      {value: 'SENP', label: 'Self-Employed Non-Pro (SENP)'}
+                    ]} onChange={(e:any) => handleFieldChange('employment_type', e.target.value)} />
+                  </div>
+                  
+                  {form.employment_type === 'SALARIED' && (
+                    <div className="col-span-2 animate-[fadeIn_0.3s_ease-out]">
+                      <InteractiveSelect label="Employer Name" value={form.employer_name} options={[
+                        {value: 'Microsoft', label: 'Microsoft'},
+                        {value: 'Google', label: 'Google (Alphabet)'},
+                        {value: 'Apple', label: 'Apple'},
+                        {value: 'Amazon', label: 'Amazon'},
+                        {value: 'Meta', label: 'Meta (Facebook)'},
+                        {value: 'JP Morgan', label: 'JP Morgan Chase'},
+                        {value: 'Goldman Sachs', label: 'Goldman Sachs'},
+                        {value: 'Morgan Stanley', label: 'Morgan Stanley'},
+                        {value: 'ICICI Bank', label: 'ICICI Bank'},
+                        {value: 'HDFC Bank', label: 'HDFC Bank'},
+                        {value: 'SBI', label: 'State Bank of India (SBI)'},
+                        {value: 'TCS', label: 'Tata Consultancy Services (TCS)'},
+                        {value: 'Infosys', label: 'Infosys'},
+                        {value: 'Reliance', label: 'Reliance Industries'},
+                        {value: 'L&T', label: 'Larsen & Toubro'},
+                        {value: 'Government', label: 'Government / PSU'},
+                        {value: 'Other', label: 'Other Private Sector'}
+                      ]} onChange={(e:any) => handleFieldChange('employer_name', e.target.value)} />
+                    </div>
+                  )}
+
+                  <InteractiveInput label="Age" value={form.person_age} suffix="Yrs" onChange={(e:any) => handleFieldChange('person_age', Number(e.target.value))} />
+                  <InteractiveInput label="Emp Length" value={form.person_emp_length} suffix="Yrs" onChange={(e:any) => handleFieldChange('person_emp_length', Number(e.target.value))} />
+                  
+                  <div className="col-span-2">
+                    <InteractiveSelect label="Housing" value={form.person_home_ownership} options={[{value:'MORTGAGE', label:'Mortgage'}, {value:'OWN', label:'Own Outright'}, {value:'RENT', label:'Renting'}, {value:'OTHER', label:'Other'}]} onChange={(e:any) => handleFieldChange('person_home_ownership', e.target.value)} />
+                  </div>
+                  
+                  <InteractiveSelect label="Prior Default" value={form.cb_person_default_on_file} options={[{value:'N', label:'Clean'}, {value:'Y', label:'Yes'}]} onChange={(e:any) => handleFieldChange('cb_person_default_on_file', e.target.value)} />
+                  <InteractiveInput label="Hist Length" value={form.cb_person_cred_hist_length} suffix="Yrs" onChange={(e:any) => handleFieldChange('cb_person_cred_hist_length', Number(e.target.value))} />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'stress' && (
+              <div className="space-y-8 animate-[slideInRight_0.5s_ease-out] relative z-10">
+                <div className="bg-[#111] border border-[#333] p-6 rounded-2xl relative overflow-hidden group hover:border-rose-500/50 transition-colors">
+                  <div className="absolute top-0 right-0 w-40 h-40 bg-rose-500/10 rounded-full blur-2xl group-hover:bg-rose-500/20 transition-colors"></div>
+                  <div className="flex justify-between items-baseline mb-6">
+                    <span className="text-[12px] font-bold uppercase tracking-widest text-[#aaa]">Rate Shock</span>
+                    <span className="font-black text-rose-400 text-2xl">+{rateShock}%</span>
+                  </div>
+                  <input type="range" min={0} max={6} step={0.5} value={rateShock} onChange={(e) => setRateShock(Number(e.target.value))} className="w-full accent-rose-500 h-1.5 bg-[#333] rounded-full appearance-none cursor-pointer" />
+                </div>
+
+                <div className="bg-[#111] border border-[#333] p-6 rounded-2xl relative overflow-hidden group hover:border-amber-500/50 transition-colors">
+                  <div className="absolute top-0 right-0 w-40 h-40 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-colors"></div>
+                  <div className="flex justify-between items-baseline mb-6">
+                    <span className="text-[12px] font-bold uppercase tracking-widest text-[#aaa]">Income Shock</span>
+                    <span className="font-black text-amber-400 text-2xl">-{incomeShock}%</span>
+                  </div>
+                  <input type="range" min={0} max={35} step={5} value={incomeShock} onChange={(e) => setIncomeShock(Number(e.target.value))} className="w-full accent-amber-500 h-1.5 bg-[#333] rounded-full appearance-none cursor-pointer" />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'governance' && (
+              <div className="space-y-6 animate-[slideInRight_0.5s_ease-out] relative z-10">
+                <div className="p-5 bg-orange-500/10 border border-orange-500/40 rounded-xl">
+                  <h3 className="text-orange-400 text-[11px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>
+                    Live Champion Model
+                  </h3>
+                  <p className="text-[14px] text-orange-100 font-medium leading-relaxed">The Stacked Ensemble is currently routing all production traffic. Shadow models are running parallel inference for drift monitoring.</p>
+                </div>
+              </div>
+            )}
+
           </div>
+        </aside>
+
+        <main className="flex-1 overflow-y-auto relative p-8 lg:p-12 z-10" key={`main-${animateKey}`}>
+          
+          {activeTab === 'desk' && prediction && (
+            <div className="max-w-6xl mx-auto space-y-8 animate-[fadeInUp_0.6s_ease-out]">
+              
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 bg-gradient-to-br from-[#151515] to-[#0a0a0a] border border-[#333] rounded-[2rem] p-8 flex flex-col justify-between relative overflow-hidden group hover:border-[#555] transition-all duration-500 shadow-xl hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.7)]">
+                  <div>
+                    <h2 className="text-[#888] text-[11px] font-bold uppercase tracking-widest mb-6">Execution Engine</h2>
+                    <div className="flex flex-wrap items-end gap-8">
+                      <div>
+                        <div className="mb-3">{getDecisionBadge(prediction.decision)}</div>
+                        <div className="text-6xl font-light tracking-tighter text-white mt-4">{formatCurrency(prediction.ead * currentRate)}</div>
+                        <div className="text-[11px] text-[#888] uppercase tracking-widest mt-2">Exposure at Default</div>
+                      </div>
+                      <div className="h-20 w-[1px] bg-[#444] hidden sm:block"></div>
+                      <div>
+                        <div className="text-5xl font-light tracking-tighter text-orange-400">{prediction.recommended_apr}%</div>
+                        <div className="text-[11px] text-[#888] uppercase tracking-widest mt-2">Priced APR</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-8 pt-6 border-t border-[#333]">
+                    <p className="text-[14.5px] text-[#ccc] font-medium leading-relaxed max-w-2xl">{prediction.underwriting_memo}</p>
+                  </div>
+                </div>
+
+                <div className="bg-[#111] border border-[#333] rounded-[2rem] p-8 flex flex-col justify-center items-center text-center relative overflow-hidden group hover:border-orange-500/60 transition-all duration-500 hover:-translate-y-1 shadow-xl">
+                  <div className="absolute inset-0 bg-gradient-to-t from-orange-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                  <h2 className="text-[#888] text-[11px] font-bold uppercase tracking-widest mb-4 z-10">PDO Score</h2>
+                  <div className="text-8xl font-black tracking-tighter text-white mb-3 z-10">{prediction.credit_score}</div>
+                  <div className="px-5 py-1.5 rounded-full bg-[#1a1a1a] border border-[#444] text-orange-400 text-[12px] font-bold tracking-widest uppercase z-10 group-hover:border-orange-500/40 transition-colors">
+                    {prediction.risk_tier}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+                {[
+                  { label: 'PD %', value: `${(prediction.probability_of_default * 100).toFixed(2)}%`, sub: 'Probability of Default', color: 'text-rose-400' },
+                  { label: 'Expected Loss', value: formatCurrency(prediction.expected_loss * currentRate), sub: 'Risk Adjusted', color: 'text-white' },
+                  { label: 'Monthly EMI', value: formatCurrency(prediction.monthly_emi * currentRate), sub: `FOIR: ${prediction.foir_pct}%`, color: 'text-white' },
+                  { label: 'DTI Ratio', value: `${prediction.lti_pct}%`, sub: 'Debt to Income', color: 'text-white' }
+                ].map((m, i) => (
+                  <div key={i} className="bg-[#111] border border-[#333] rounded-2xl p-6 hover:bg-[#1a1a1a] transition-colors duration-300 group shadow-lg">
+                    <div className="text-[10px] text-[#888] font-bold uppercase tracking-widest mb-3 group-hover:text-[#aaa] transition-colors">{m.label}</div>
+                    <div className={`text-3xl font-light tracking-tight mb-2 ${m.color}`}>{m.value}</div>
+                    <div className="text-[12px] text-[#777] font-semibold">{m.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12">
+                <div className="bg-[#111] border border-[#333] rounded-[2rem] p-8 shadow-xl">
+                  <h3 className="text-[#888] text-[11px] font-bold uppercase tracking-widest mb-6">Local TreeSHAP Impact</h3>
+                  <div className="h-[250px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={prediction.shap_explanations} layout="vertical" margin={{ left: 40, right: 10 }}>
+                        <XAxis type="number" hide />
+                        <YAxis dataKey="feature" type="category" stroke="#777" fontSize={11} width={100} axisLine={false} tickLine={false} />
+                        <Tooltip cursor={{fill: '#222'}} contentStyle={{ backgroundColor: '#111', border: '1px solid #444', borderRadius: '12px', color: '#fff', fontSize: '13px' }} />
+                        <Bar dataKey="shap_impact" radius={[0, 6, 6, 0]} barSize={18}>
+                          {prediction.shap_explanations.map((e: any, i: number) => (
+                            <Cell key={i} fill={e.shap_impact > 0 ? '#e11d48' : '#10b981'} className="hover:opacity-80 transition-opacity cursor-pointer" />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="bg-[#111] border border-[#333] rounded-[2rem] p-8 shadow-xl">
+                  <h3 className="text-[#888] text-[11px] font-bold uppercase tracking-widest mb-6">Model Consensus (PD)</h3>
+                  <div className="h-[250px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={[
+                        { name: 'Stacked', pd: prediction.model_consensus.Champion_Stacked_Ensemble_PD * 100 },
+                        { name: 'CatB', pd: prediction.model_consensus.CatBoost_Ordered_PD * 100 },
+                        { name: 'LGBM', pd: prediction.model_consensus.LightGBM_Monotonic_PD * 100 },
+                        { name: 'XGB', pd: prediction.model_consensus.XGBoost_Hist_PD * 100 },
+                      ]}>
+                        <CartesianGrid strokeDasharray="4 4" stroke="#333" vertical={false} />
+                        <XAxis dataKey="name" stroke="#777" fontSize={11} axisLine={false} tickLine={false} />
+                        <YAxis stroke="#777" fontSize={11} axisLine={false} tickLine={false} />
+                        <Tooltip cursor={{fill: '#222'}} contentStyle={{ backgroundColor: '#111', border: '1px solid #444', borderRadius: '12px', color: '#fff', fontSize: '13px' }} />
+                        <Bar dataKey="pd" radius={[8, 8, 0, 0]} barSize={45} fill="#f97316" className="hover:opacity-80 transition-opacity cursor-pointer" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'governance' && governance && (
+            <div className="max-w-5xl mx-auto space-y-6 animate-[fadeInUp_0.6s_ease-out]">
+              <div className="bg-[#111] border border-[#333] rounded-[2rem] p-10 shadow-2xl">
+                <h2 className="text-3xl font-light tracking-tight text-white mb-10">Model Leaderboard (Holdout Set)</h2>
+                
+                <div className="space-y-5">
+                  {Object.entries(governance.leaderboard).map(([name, m]: any, idx) => (
+                    <div key={name} className={`flex items-center justify-between p-6 rounded-2xl border transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl ${name.includes('Champion') ? 'bg-[#1a1a1a] border-orange-500/60 shadow-[0_0_30px_rgba(249,115,22,0.15)]' : 'bg-[#0a0a0a] border-[#333] hover:border-[#555]'}`}>
+                      <div className="w-1/4">
+                        <div className="text-[15px] font-bold text-white mb-1 flex items-center gap-2">
+                          {name.replace(/_/g, ' ')}
+                          {idx === 0 && <span className="bg-orange-500 text-white text-[9px] uppercase tracking-widest px-2.5 py-0.5 rounded-full">Prod</span>}
+                        </div>
+                      </div>
+                      
+                      <div className="w-1/4 px-4">
+                        <div className="flex justify-between text-[11px] font-bold text-[#888] uppercase tracking-widest mb-2">
+                          <span>ROC-AUC</span>
+                          <span className="text-orange-400">{m.ROC_AUC}</span>
+                        </div>
+                        <div className="h-2 w-full bg-[#333] rounded-full overflow-hidden">
+                          <div className="h-full bg-orange-400 rounded-full" style={{ width: `${m.ROC_AUC * 100}%` }}></div>
+                        </div>
+                      </div>
+
+                      <div className="w-1/4 px-4">
+                        <div className="flex justify-between text-[11px] font-bold text-[#888] uppercase tracking-widest mb-2">
+                          <span>Gini</span>
+                          <span className="text-amber-400">{m.Gini_Coefficient}</span>
+                        </div>
+                        <div className="h-2 w-full bg-[#333] rounded-full overflow-hidden">
+                          <div className="h-full bg-amber-400 rounded-full" style={{ width: `${m.Gini_Coefficient * 100}%` }}></div>
+                        </div>
+                      </div>
+
+                      <div className="w-1/4 px-4 text-right">
+                        <div className="text-[11px] font-bold text-[#888] uppercase tracking-widest mb-1">KS-Stat</div>
+                        <div className="text-xl font-light text-white">{m.KS_Statistic}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'stress' && stressResults.length > 0 && (
+            <div className="max-w-5xl mx-auto space-y-8 animate-[fadeInUp_0.6s_ease-out]">
+              
+              <div className="bg-[#111] border border-[#333] rounded-[2rem] p-10 shadow-2xl">
+                <h2 className="text-[#888] text-[11px] font-bold uppercase tracking-widest mb-8">Expected Loss Migration (Base vs Stress)</h2>
+                <div className="h-[350px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={stressResults} margin={{ top: 10, right: 30, left: 20, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="4 4" stroke="#333" vertical={false} />
+                      <XAxis dataKey="name" stroke="#777" fontSize={12} axisLine={false} tickLine={false} />
+                      <YAxis stroke="#777" fontSize={12} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v/1000}k`} />
+                      <Tooltip cursor={{stroke: '#444', strokeWidth: 1}} contentStyle={{ backgroundColor: '#111', border: '1px solid #444', borderRadius: '12px', color: '#fff', fontSize: '13px' }} />
+                      <Legend iconType="circle" wrapperStyle={{ fontSize: '13px', color: '#aaa', paddingTop: '20px' }} />
+                      <Line type="monotone" name="Base Expected Loss" dataKey="baseEL" stroke="#f97316" strokeWidth={4} dot={{r: 5, fill: '#f97316', strokeWidth: 0}} activeDot={{r: 8}} />
+                      <Line type="monotone" name="Stressed Expected Loss" dataKey="stressedEL" stroke="#e11d48" strokeWidth={4} dot={{r: 5, fill: '#e11d48', strokeWidth: 0}} activeDot={{r: 8}} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="bg-[#111] border border-[#333] rounded-[2rem] p-10 shadow-2xl overflow-hidden pb-12">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-[#333] text-[#888] text-[11px] font-bold uppercase tracking-widest">
+                      <th className="pb-5 font-bold">Segment</th>
+                      <th className="pb-5 font-bold">Base PD</th>
+                      <th className="pb-5 font-bold">Stress PD</th>
+                      <th className="pb-5 font-bold">Base EL</th>
+                      <th className="pb-5 font-bold">Stress EL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stressResults.map((r, i) => (
+                      <tr key={i} className="border-b border-[#222] hover:bg-[#1a1a1a] transition-colors group">
+                        <td className="py-6 text-[14.5px] font-bold text-white">{r.name}</td>
+                        <td className="py-6 text-[14.5px] font-semibold text-orange-400">{r.basePD}%</td>
+                        <td className="py-6 text-[14.5px] font-black text-rose-400 group-hover:scale-110 transition-transform origin-left">{r.stressedPD}%</td>
+                        <td className="py-6 text-[14.5px] font-semibold text-[#ccc]">{formatCurrency(r.baseEL * currentRate)}</td>
+                        <td className="py-6 text-[14.5px] font-bold text-white">{formatCurrency(r.stressedEL * currentRate)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </main>
-      )}
+      </div>
+
+      <style>{`
+        /* Remove Up/Down Arrows from number inputs */
+        .no-spin-button::-webkit-outer-spin-button,
+        .no-spin-button::-webkit-inner-spin-button {
+          -webkit-appearance: none;
+          margin: 0;
+        }
+        .no-spin-button[type=number] {
+          -moz-appearance: textfield;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        /* Keyframe Animations */
+        @keyframes fadeInUp {
+          from { opacity: 0; transform: translateY(30px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideInRight {
+          from { opacity: 0; transform: translateX(-30px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+      `}</style>
     </div>
   );
 }

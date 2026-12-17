@@ -1,14 +1,15 @@
-﻿# Python
+﻿# Environment Variables
+.env
+*.env
+frontend/.env
+
+# Python
 venv/
+.venv/
 __pycache__/
 *.pyc
-.env
 
-# Data & Heavy Models
-data/
-models/*.joblib
-
-# Node & Frontend
+# Node / Vite
+node_modules/
 frontend/node_modules/
 frontend/dist/
-.DS_Store
