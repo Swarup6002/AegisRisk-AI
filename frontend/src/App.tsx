@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import {
   XAxis, YAxis, Tooltip, ResponsiveContainer,
   BarChart, Bar, Cell, CartesianGrid, LineChart, Line, Legend
@@ -551,41 +551,43 @@ export default function App() {
                 <h2 className="text-xl sm:text-3xl font-light tracking-tight text-white mb-6 sm:mb-10">Model Leaderboard (Holdout Set)</h2>
 
                 <div className="space-y-4 sm:space-y-5">
-                  {Object.entries(governance.leaderboard).map(([name, m]: any, idx) => (
-                    <div key={name} className={`flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl border transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl ${name.includes('Champion') ? 'bg-[#1a1a1a] border-orange-500/60 shadow-[0_0_30px_rgba(249,115,22,0.15)]' : 'bg-[#0a0a0a] border-[#333] hover:border-[#555]'}`}>
-                      <div className="w-full md:w-1/4">
-                        <div className="text-[14px] sm:text-[15px] font-bold text-white flex flex-wrap items-center gap-2">
-                          {name.replace(/_/g, ' ')}
-                          {idx === 0 && <span className="bg-orange-500 text-white text-[9px] uppercase tracking-widest px-2.5 py-0.5 rounded-full">Prod</span>}
+                  {Object.entries(governance.leaderboard)
+                    .sort(([, a]: any, [, b]: any) => b.ROC_AUC - a.ROC_AUC)
+                    .map(([name, m]: any) => (
+                      <div key={name} className={`flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl border transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl ${name.includes('Champion') ? 'bg-[#1a1a1a] border-orange-500/60 shadow-[0_0_30px_rgba(249,115,22,0.15)]' : 'bg-[#0a0a0a] border-[#333] hover:border-[#555]'}`}>
+                        <div className="w-full md:w-1/4">
+                          <div className="text-[14px] sm:text-[15px] font-bold text-white flex flex-wrap items-center gap-2">
+                            {name.replace(/_/g, ' ')}
+                            {name.includes('Champion') && <span className="bg-orange-500 text-white text-[9px] uppercase tracking-widest px-2.5 py-0.5 rounded-full">Prod</span>}
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="w-full md:w-1/4 md:px-4">
-                        <div className="flex justify-between text-[11px] font-bold text-[#888] uppercase tracking-widest mb-2">
-                          <span>ROC-AUC</span>
-                          <span className="text-orange-400">{m.ROC_AUC}</span>
+                        <div className="w-full md:w-1/4 md:px-4">
+                          <div className="flex justify-between text-[11px] font-bold text-[#888] uppercase tracking-widest mb-2">
+                            <span>ROC-AUC</span>
+                            <span className="text-orange-400">{m.ROC_AUC}</span>
+                          </div>
+                          <div className="h-2 w-full bg-[#333] rounded-full overflow-hidden">
+                            <div className="h-full bg-orange-400 rounded-full" style={{ width: `${m.ROC_AUC * 100}%` }}></div>
+                          </div>
                         </div>
-                        <div className="h-2 w-full bg-[#333] rounded-full overflow-hidden">
-                          <div className="h-full bg-orange-400 rounded-full" style={{ width: `${m.ROC_AUC * 100}%` }}></div>
-                        </div>
-                      </div>
 
-                      <div className="w-full md:w-1/4 md:px-4">
-                        <div className="flex justify-between text-[11px] font-bold text-[#888] uppercase tracking-widest mb-2">
-                          <span>Gini</span>
-                          <span className="text-amber-400">{m.Gini_Coefficient}</span>
+                        <div className="w-full md:w-1/4 md:px-4">
+                          <div className="flex justify-between text-[11px] font-bold text-[#888] uppercase tracking-widest mb-2">
+                            <span>Gini</span>
+                            <span className="text-amber-400">{m.Gini_Coefficient}</span>
+                          </div>
+                          <div className="h-2 w-full bg-[#333] rounded-full overflow-hidden">
+                            <div className="h-full bg-amber-400 rounded-full" style={{ width: `${m.Gini_Coefficient * 100}%` }}></div>
+                          </div>
                         </div>
-                        <div className="h-2 w-full bg-[#333] rounded-full overflow-hidden">
-                          <div className="h-full bg-amber-400 rounded-full" style={{ width: `${m.Gini_Coefficient * 100}%` }}></div>
-                        </div>
-                      </div>
 
-                      <div className="w-full md:w-1/4 md:px-4 flex justify-between items-center md:block md:text-right border-t border-[#222] pt-3 md:border-t-0 md:pt-0">
-                        <div className="text-[11px] font-bold text-[#888] uppercase tracking-widest md:mb-1">KS-Stat</div>
-                        <div className="text-lg sm:text-xl font-light text-white">{m.KS_Statistic}</div>
+                        <div className="w-full md:w-1/4 md:px-4 flex justify-between items-center md:block md:text-right border-t border-[#222] pt-3 md:border-t-0 md:pt-0">
+                          <div className="text-[11px] font-bold text-[#888] uppercase tracking-widest md:mb-1">KS-Stat</div>
+                          <div className="text-lg sm:text-xl font-light text-white">{m.KS_Statistic}</div>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               </div>
             </div>
